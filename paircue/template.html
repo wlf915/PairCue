@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Line up two local recordings on the same event. Export a side-by-side MP4, GIF or six-frame PNG for your next pull request. No uploads.">
+<meta property="og:title" content="PairCue · Compare two recordings">
+<meta property="og:description" content="Mark the same action in two recordings. Export one video, GIF or six-frame PNG. No uploads.">
+<meta property="og:image" content="https://wlf915.github.io/PairCue/docs/workspace.png">
+<meta name="twitter:card" content="summary_large_image">
+<title>PairCue · Compare two recordings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23b6f4dc'/%3E%3Cpath d='M8 10h8v20H8zm13 0 13 10-13 10z' fill='%23151d1a'/%3E%3C/svg%3E">
+<!--STYLE-->
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand"><svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><path d="M8 9h7v18H8zm11 0 11 9-11 9z" fill="#131a17"/></svg>PairCue</div>
+  <div class="right"></div>
+  <span class="local"><i data-i="shield"></i><span data-z="仅在本机处理">Local only</span></span>
+  <a class="offline" href="./index.html" download="PairCue.html" hidden><i data-i="export"></i><span data-z="保存离线版">Save offline</span></a>
+  <a class="repo" href="https://github.com/wlf915/PairCue" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  <button class="plain" id="guide"><i data-i="help"></i><span data-z="使用说明">Guide</span></button>
+  <button class="small" id="lang" lang="zh-CN">中文</button>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="row title"><h1 data-z="对齐两段录屏">Compare two recordings</h1><span id="mode"></span></div>
+    <p data-z="拖动两侧的标记，分别找到同一次操作。按空格键同步回放。">Drag each cue to the same event. Press Space to play both takes.</p></div>
+    <div class="row actions">
+      <button id="swap" class="plain"><i data-i="swap"></i><span data-z="交换视频">Swap clips</span></button>
+      <button id="reset" class="plain"><i data-i="reset"></i><span data-z="恢复示例">Reset demo</span></button>
+      <button id="pick" class="light"><i data-i="folder"></i><span data-z="选择两段视频">Open two videos</span></button>
+    </div>
+  </div>
+  <input type="file" id="files" accept="video/*,.mkv,.mov,.webm,.mp4,.m4v" multiple hidden>
+  <div class="duet" id="duet"></div>
+  <p class="notice" id="notice" role="status" hidden></p>
+  <section class="transport" id="transport" aria-label="Playback">
+    <div class="row player">
+      <button class="play" id="play" aria-label="Play"><i data-i="play"></i></button>
+      <output id="offset" class="relative"></output>
+      <select id="speed" aria-label="Preview speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+    </div>
+    <div class="ruler">
+      <div class="track"><span id="zero"></span><input type="range" id="timeline" step="0.001" aria-label="Shared time"></div>
+      <div class="rlabels"><span id="from"></span><span id="to"></span></div>
+    </div>
+    <button id="jump"><i data-i="target"></i><span data-z="回零点">Go to cue</span></button>
+  </section>
+  <section class="export">
+    <div class="row window">
+      <i data-i="cut"></i>
+      <label><span data-z="零点前">Before</span><input id="before" type="number" value="1.0" min="0" max="60" step="0.1">s</label>
+      <label><span data-z="零点后">After</span><input id="after" type="number" value="2.0" min="0" max="60" step="0.1">s</label>
+      <span id="duration"></span>
+    </div>
+    <div class="row outputs">
+      <button id="copy"><i data-i="copy"></i><span data-z="复制说明">Copy notes</span></button>
+      <button id="png"><i data-i="grid"></i><span data-z="六格图">PNG strip</span></button>
+      <button id="gif"><i data-i="loop"></i>GIF</button>
+      <button id="video" class="primary"><i data-i="export"></i><span data-z="导出视频">Export video</span></button>
+    </div>
+  </section>
+  <div class="meta">
+    <span id="limit"></span>
+    <span data-z="原速静音 · 单个文件 ≤ 9.5 MB">Original speed · no audio · ≤ 9.5 MB per file</span>
+  </div>
+  <footer><span>PairCue 0.1</span><button class="link" id="license"><span data-z="开源许可">Licenses</span></button></footer>
+</main>
+<template id="card">
+  <article class="card">
+    <div class="row cap">
+      <b class="badge"></b>
+      <label class="editable"><input class="label" type="text" aria-label="Export label" maxlength="30" autocomplete="off" spellcheck="false"><i data-i="edit"></i></label>
+      <span class="filename"></span>
+      <button class="replace" aria-label="Open"><i data-i="folder"></i></button>
+    </div>
+    <div class="screen">
+      <canvas width="960" height="540"></canvas>
+      <button class="empty" hidden><i data-i="plus"></i><span data-z="点此选择或拖入视频">Open or drop a video</span></button>
+    </div>
+    <div class="cue">
+      <div class="row cueinfo">
+        <label class="row cueLabel"><i data-i="flag"></i><span data-z="标记">Cue</span>
+          <input class="stamp" aria-label="Cue in seconds" type="number" min="0" step="0.001"><span>s</span>
+        </label>
+        <div class="row step">
+          <button class="less" aria-label="−0.04 s"><i data-i="left"></i></button>
+          <button class="more" aria-label="+0.04 s"><i data-i="right"></i></button>
+        </div>
+        <output class="read"></output>
+      </div>
+      <input class="anchor" aria-label="Set cue" type="range" min="0" step="0.001">
+    </div>
+  </article>
+</template>
+<dialog id="modal">
+  <div class="row dialog-head"><h2 id="modal-title"></h2><button id="close" class="plain" aria-label="Close"><i data-i="x"></i></button></div>
+  <div id="body"></div>
+  <div class="row bar" id="modal-actions"></div>
+</dialog>
+<template id="help">
+  <div class="guide">
+    <h3 data-z="① 选择视频">1. Choose your recordings</h3>
+    <p data-z="同时拖入两个 MP4、MOV 或 WebM 文件，或分别用 A、B 的文件夹按钮。格式支持取决于本机浏览器和编解码器，建议使用新版桌面 Chrome 或 Edge。">Drop two MP4, MOV or WebM files together, or use each folder button. Codec support varies. Use current desktop Chrome or Edge.</p>
+    <h3 data-z="② 找到同一个动作">2. Mark the same event twice</h3>
+    <p data-z="把 A、B 的标记分别拖到同一次点击、落地或接触。箭头微调 40 毫秒，也可填入秒数。零点表示这两个手动标记，单点对齐无法纠正后续漂移。">Move A and B to the click, landing or contact. Nudge by 40 ms or enter seconds. Zero means both manual cues. One cue cannot correct later drift.</p>
+    <p data-z="文件顺序反了可点“交换视频”。标记跟随视频移动，A、B 的文字标签留在原位。">If the order is reversed, swap clips. Cue times follow the recordings. A and B labels stay in place.</p>
+    <h3 data-z="③ 预览和导出">3. Review and export</h3>
+    <p data-z="空格播放或暂停，左右键微调，0 回零点。仅导出两段视频都存在的时间。预览倍速不影响导出。视频最长 60 秒，GIF 最长 12 秒。优先 H.264 MP4，其次 WebM。">Space plays or pauses, arrows move 40 ms, 0 jumps to the cue. Only the shared interval is exported. Preview speed never changes the output. Video up to 60 s, GIF up to 12 s. H.264 MP4 first, then WebM.</p>
+    <p data-z="修改 A、B 标题即可定制导出标签。复制的 Markdown 说明不含文件名。请在分享前检查画面中的敏感内容。">Edit the two labels for export. Markdown notes omit filenames. Review visible information before sharing.</p>
+    <p data-z="示例是程序绘制的虚构双击购物车场景。页面不上传或保存源文件，刷新会丢失当前设置。">The demo is a fictional double-click bug drawn in code. Clips stay on your device. Reloading clears your work.</p>
+  </div>
+</template>
+<template id="notices"><pre><!--LICENSES--></pre></template>
+<!--SCRIPT-->
+</body></html>
