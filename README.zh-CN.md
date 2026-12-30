@@ -37,3 +37,5 @@
 快捷键包括空格播放或暂停、`0` 回零、左右键微调 40 毫秒、Esc 关闭弹窗或取消导出。焦点在标记滑条上时，方向键调整对应标记。
 
 开发与离线测试命令见 [English README](README.md#develop-and-test)。示例画面和项目代码采用 [MIT](LICENSE) 许可，第三方组件保留原许可，详见[依赖说明](THIRD_PARTY.md)。
+
+[作者主页 · 爱发电](https://afdian.com/a/wlf915)
